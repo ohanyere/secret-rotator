@@ -160,8 +160,10 @@ func TestPublication(t *testing.T) {
 				t.Fatal("revoked live or unconfirmed password")
 			}
 			if mode == "rollback" {
-				if r.Revoke(ctx, next) != nil || r.Revoke(ctx, next) != nil || writes != 0 {
-					t.Fatal("failed rollback confirmation")
+				for range 2 {
+					if r.Revoke(ctx, next) != nil || writes != 0 {
+						t.Fatal("failed rollback confirmation")
+					}
 				}
 				return
 			}

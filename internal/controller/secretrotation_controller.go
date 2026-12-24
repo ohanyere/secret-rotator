@@ -92,17 +92,35 @@ func (m *Metrics) observe(r *api.SecretRotation) {
 
 // record lives only in the operator namespace. Create is the per-Secret lock.
 type record struct {
-	Owner, Secret, Request types.UID
-	ID                     string
-	Old, Next              provider.NewCredential
-	Targets                []rollout.Snapshot
-	Grace                  time.Duration
+	Owner, Request types.UID
+	TargetUID      types.UID
+	ID             string
+	Old, Next      provider.NewCredential
+	Targets        []rollout.Snapshot
+	Grace          time.Duration
+}
+
+// UnmarshalJSON accepts the original Secret UID key in recovery records.
+func (b *record) UnmarshalJSON(data []byte) error {
+	type wire record
+	var decoded struct {
+		wire
+		LegacyUID types.UID `json:"Secret"`
+	}
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*b = record(decoded.wire)
+	if b.TargetUID == "" {
+		b.TargetUID = decoded.LegacyUID
+	}
+	return nil
 }
 
 func due(r *api.SecretRotation, now time.Time) (time.Duration, error) {
-	base := r.CreationTimestamp.Time.UTC()
+	base := r.CreationTimestamp.UTC()
 	if t := r.Status.LastRotationTime; t != nil {
-		base = t.Time.UTC()
+		base = t.UTC()
 	}
 	s := r.Spec
 	if s.Interval != "" && s.Schedule == "" {
@@ -213,7 +231,9 @@ func (c *Reconciler) Reconcile(ctx context.Context, q ctrl.Request) (ctrl.Result
 		}
 		// Check older objects admitted before the provider rules were installed.
 		p := r.Spec.Postgres
-		if !(r.Spec.Type == "random" && p == nil || r.Spec.Type == "postgres" && p != nil && p.Mode == "dual-user") {
+		validRandom := r.Spec.Type == "random" && p == nil
+		validPostgres := r.Spec.Type == "postgres" && p != nil && p.Mode == "dual-user"
+		if !validRandom && !validPostgres {
 			const invalid = "invalid provider configuration"
 			if st.Phase == api.Failed && st.LastError == invalid {
 				return ctrl.Result{}, nil
@@ -309,7 +329,7 @@ func (c *Reconciler) Reconcile(ctx context.Context, q ctrl.Request) (ctrl.Result
 	if !st.Staged {
 		// A competing rotation may have finished between reading the target
 		// and acquiring the lock. No external operation has run yet.
-		if b.Secret != secret.UID || !maps.EqualFunc(secret.Data, b.Old, bytes.Equal) || (db != nil && b.Request != db.UID) {
+		if b.TargetUID != secret.UID || !maps.EqualFunc(secret.Data, b.Old, bytes.Equal) || (db != nil && b.Request != db.UID) {
 			if c.Delete(ctx, backup, client.Preconditions{UID: &backup.UID}) != nil {
 				return ctrl.Result{}, errors.New("cannot discard stale snapshot")
 			}
@@ -331,7 +351,7 @@ func (c *Reconciler) Reconcile(ctx context.Context, q ctrl.Request) (ctrl.Result
 		db.Publication = publication
 		op = db
 	}
-	if b.Secret != secret.UID {
+	if b.TargetUID != secret.UID {
 		return ctrl.Result{}, errors.New("target replaced")
 	}
 	// The provisioner must keep both roles and the published Secret while
@@ -390,7 +410,7 @@ func (c *Reconciler) stage(ctx context.Context, r *api.SecretRotation, s *core.S
 	if e != nil || grace < 0 || len(r.Spec.RolloutTargets) == 0 {
 		return c.reject(ctx, r, "invalid grace or rollout targets")
 	}
-	b := record{Owner: r.UID, Secret: s.UID, ID: r.Status.RotationID, Old: s.Data, Grace: grace}
+	b := record{Owner: r.UID, TargetUID: s.UID, ID: r.Status.RotationID, Old: s.Data, Grace: grace}
 	if db != nil {
 		b.Request = db.UID
 		b.Next, e = db.Candidate(b.Old)
@@ -431,7 +451,7 @@ func (c *Reconciler) publication(r *api.SecretRotation, s *core.Secret, b *recor
 		Old: b.Old, Next: b.Next,
 		Read: func(ctx context.Context) (provider.NewCredential, error) {
 			live := new(core.Secret)
-			if c.Get(ctx, client.ObjectKeyFromObject(s), live) != nil || live.UID != b.Secret || live.DeletionTimestamp != nil {
+			if c.Get(ctx, client.ObjectKeyFromObject(s), live) != nil || live.UID != b.TargetUID || live.DeletionTimestamp != nil {
 				return nil, errors.New("target Secret unavailable or replaced")
 			}
 			return live.Data, nil
@@ -467,10 +487,10 @@ func (c *Reconciler) writeCredential(ctx context.Context, current *core.Secret, 
 	update.StringData = nil
 	update.Data = maps.Clone(data)
 	if c.Update(ctx, update) != nil {
-		return errors.New("Secret update failed")
+		return errors.New("target Secret update failed")
 	}
 	if update.UID != current.UID || !maps.EqualFunc(update.Data, data, bytes.Equal) {
-		return errors.New("Secret update returned unexpected credentials")
+		return errors.New("target Secret update returned unexpected credentials")
 	}
 	return nil
 }

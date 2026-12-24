@@ -3,6 +3,7 @@ package v1alpha1
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"reflect"
 	"strings"
@@ -15,7 +16,7 @@ import (
 
 func manifest(t *testing.T, path string) []byte {
 	t.Helper()
-	data, err := os.ReadFile("../../" + path)
+	data, err := fs.ReadFile(os.DirFS("../.."), path)
 	if err != nil {
 		t.Fatal(err)
 	}

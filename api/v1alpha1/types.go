@@ -82,7 +82,7 @@ type SecretRotationList struct {
 
 func (r *SecretRotation) DeepCopyObject() runtime.Object {
 	out := *r
-	r.ObjectMeta.DeepCopyInto(&out.ObjectMeta)
+	r.DeepCopyInto(&out.ObjectMeta)
 	out.Spec.RolloutTargets = slices.Clone(r.Spec.RolloutTargets)
 	if p := r.Spec.Postgres; p != nil {
 		v := *p
@@ -103,7 +103,7 @@ func (r *SecretRotation) DeepCopyObject() runtime.Object {
 }
 func (l *SecretRotationList) DeepCopyObject() runtime.Object {
 	out := *l
-	l.ListMeta.DeepCopyInto(&out.ListMeta)
+	l.DeepCopyInto(&out.ListMeta)
 	out.Items = make([]SecretRotation, len(l.Items))
 	for i := range l.Items {
 		out.Items[i] = *l.Items[i].DeepCopyObject().(*SecretRotation)

@@ -214,11 +214,12 @@ func TestRecovery(t *testing.T) {
 			}
 			f.read(d)
 			d.Status.AvailableReplicas = 0
-			if mode == "image" {
+			switch mode {
+			case "image":
 				d.Status.Conditions = []apps.DeploymentCondition{{Type: apps.DeploymentProgressing, Status: core.ConditionFalse, Reason: "ProgressDeadlineExceeded"}}
-			} else if mode == "replica" {
+			case "replica":
 				d.Status.Conditions = []apps.DeploymentCondition{{Type: apps.DeploymentReplicaFailure, Status: core.ConditionTrue, Reason: "FailedCreate"}}
-			} else {
+			default:
 				f.now = f.now.Add(deadline)
 			}
 			if f.Status().Update(t.Context(), d) != nil {
@@ -307,7 +308,7 @@ func TestTargetLock(t *testing.T) {
 	if f.Create(t.Context(), other) != nil {
 		t.Fatal("create contender")
 	}
-	f.req.NamespacedName.Name = other.Name
+	f.req.Name = other.Name
 	for range 6 {
 		f.step()
 	}

@@ -36,7 +36,7 @@ func main() {
 		os.Exit(2)
 	}
 	if err := run(ctx, *ns); err != nil {
-		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error(err.Error(), "component", "report")
+		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error("report failed", "component", "report", "reason", err.Error())
 		os.Exit(1)
 	}
 }
