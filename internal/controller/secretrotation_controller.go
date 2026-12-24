@@ -316,7 +316,7 @@ func (c *Reconciler) Reconcile(ctx context.Context, q ctrl.Request) (ctrl.Result
 			return ctrl.Result{RequeueAfter: poll}, nil
 		}
 		st.Staged = true
-		st.ActiveSlot = slot(b, b.Old)
+		st.ActiveSlot = slot(&b, b.Old)
 		return c.save(ctx, r, api.Rotating, "")
 	}
 	publication := c.publication(r, secret, &b)

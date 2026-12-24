@@ -44,7 +44,7 @@ The elected manager reconciles SecretRotation resources. A restricted recovery S
 
 ## Quick start
 
-For an offline introduction with Go 1.25.5, run the provider tests. They create fresh values in memory, exercise the same candidate twice and check recovery from lost or conflicting writes.
+For an offline introduction with Go 1.26, run the provider tests. They create fresh values in memory, exercise the same candidate twice and check recovery from lost or conflicting writes.
 
 ```sh
 export GOMAXPROCS=2
