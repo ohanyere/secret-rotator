@@ -1,0 +1,6 @@
+/bindings/
+/bin/
+*.test
+*.out
+.env
+kubeconfig

@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: load, namespace: apps}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: k6
+          image: grafana/k6:1.0.0
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              exec k6 run --quiet - <<'JS'
+              import http from 'k6/http';
+              import { sleep } from 'k6';
+              export const options = {
+                vus: 3, duration: '3m',
+                thresholds: { http_req_failed: ['rate==0'], http_reqs: ['count>100'] }
+              };
+              http.setResponseCallback(http.expectedStatuses(200));
+              export default function () {
+                http.get('http://demo/', {timeout: '5s'});
+                sleep(0.2);
+              }
+              JS

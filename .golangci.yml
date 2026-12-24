@@ -1,0 +1,18 @@
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, staticcheck, gosec, revive]
+  settings:
+    revive:
+      rules:
+        - name: error-return
+        - name: early-return
+        - name: context-as-argument
+        - name: unexported-return
+        - name: error-naming
+        - name: var-declaration
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec]
+        text: "G204"

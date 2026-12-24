@@ -1,0 +1,4 @@
+=== RUN   TestRandomReplay
+--- PASS: TestRandomReplay (0.00s)
+PASS
+ok  	command-line-arguments	0.009s

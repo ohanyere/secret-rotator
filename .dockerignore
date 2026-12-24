@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!api
+!cmd
+!internal
+!examples
+examples/*
+!examples/demo
+**/*_test.go

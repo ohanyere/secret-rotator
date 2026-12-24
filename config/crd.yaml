@@ -1,0 +1,87 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: secretrotations.platform.ohanyere.cv
+spec:
+  group: platform.ohanyere.cv
+  names:
+    kind: SecretRotation
+    plural: secretrotations
+    singular: secretrotation
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [secretRef, type, rolloutTargets, gracePeriod]
+              x-kubernetes-validations:
+                - rule: "has(self.schedule) != has(self.interval)"
+                  message: Set either schedule or interval.
+                - rule: "(self.type == 'postgres') == has(self.postgres)"
+                  message: Postgres rotations require dual-user mode.
+                - rule: "self.secretRef == oldSelf.secretRef && self.type == oldSelf.type"
+                  message: The target and provider are immutable.
+                - rule: "duration(self.gracePeriod) >= duration('0s') && (!has(self.interval) || duration(self.interval) > duration('0s'))"
+                  message: Use a nonnegative grace period and a positive interval.
+              properties:
+                owner:
+                  type: object
+                  required: [type, id]
+                  properties:
+                    type: {type: string, enum: [human, agent]}
+                    id: {type: string, minLength: 1}
+                secretRef:
+                  type: object
+                  required: [name]
+                  properties:
+                    name: {type: string, minLength: 1, maxLength: 253}
+                type: {type: string, enum: [random, postgres]}
+                schedule: {type: string, minLength: 1, maxLength: 128}
+                interval: {type: string, maxLength: 32}
+                gracePeriod: {type: string, default: 10m, maxLength: 32}
+                postgres:
+                  type: object
+                  required: [mode]
+                  properties:
+                    mode: {type: string, enum: [dual-user]}
+                rolloutTargets:
+                  type: array
+                  minItems: 1
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [kind, name]
+                  items:
+                    type: object
+                    required: [kind, name]
+                    properties:
+                      kind: {type: string, enum: [Deployment, StatefulSet]}
+                      name: {type: string, minLength: 1, maxLength: 253}
+            status:
+              type: object
+              properties:
+                phase: {type: string, enum: [Idle, Rotating, Verifying, RollingBack, Failed]}
+                activeSlot: {type: string, enum: [a, b]}
+                rotationID: {type: string}
+                lastManualRequest: {type: string, maxLength: 63}
+                lastRotationTime: {type: string, format: date-time}
+                lastError: {type: string}
+                staged: {type: boolean}
+                published: {type: string, format: date-time}
+                started: {type: string, format: date-time}
+                healthySince: {type: string, format: date-time}
+                graceEndsAt: {type: string, format: date-time}
+                blockedSince: {type: string, format: date-time}
+                healthyGenerations:
+                  type: array
+                  items: {type: integer, format: int64}
+                retiring: {type: boolean}
+                cleaning: {type: boolean}
+                observedGeneration: {type: integer, format: int64}

@@ -1,0 +1,16 @@
+apiVersion: platform.ohanyere.cv/v1alpha1
+kind: SecretRotation
+metadata:
+  name: demo
+  namespace: apps
+  labels:
+    platform.ohanyere.cv/owner-type: human
+    platform.ohanyere.cv/owner-id: demo-owner
+spec:
+  secretRef: {name: demo-db}
+  type: postgres
+  postgres: {mode: dual-user}
+  schedule: "0 3 * * 0"
+  gracePeriod: 10m
+  rolloutTargets:
+    - {kind: Deployment, name: demo}

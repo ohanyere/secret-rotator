@@ -1,0 +1,38 @@
+name: ci
+"on":
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  GOMAXPROCS: "2"
+  GOFLAGS: "-p=1"
+jobs:
+  verify:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, test, build, govulncheck]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go mod download && go mod verify
+      - uses: golangci/golangci-lint-action@v10.0.0
+        if: matrix.check == 'lint'
+        with:
+          version: v2.16.0
+      - if: matrix.check == 'lint'
+        run: make lint
+      - if: matrix.check == 'test'
+        run: make test
+      - if: matrix.check == 'build'
+        run: make build fixtures
+      - if: matrix.check == 'govulncheck'
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

@@ -1,0 +1,15 @@
+apiVersion: platform.ohanyere.cv/v1alpha1
+kind: SecretRotation
+metadata:
+  name: example
+  namespace: apps
+  labels:
+    platform.ohanyere.cv/owner-type: human
+    platform.ohanyere.cv/owner-id: demo-owner
+spec:
+  secretRef: {name: example}
+  type: random
+  interval: 168h
+  gracePeriod: 10m
+  rolloutTargets:
+    - {kind: Deployment, name: example}

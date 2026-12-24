@@ -1,0 +1,23 @@
+=== RUN   TestRandomReplay
+--- PASS: TestRandomReplay (0.00s)
+=== RUN   TestPrepareVerified
+=== RUN   TestPrepareVerified/old-offline
+=== RUN   TestPrepareVerified/missing-password
+=== RUN   TestPrepareVerified/unchanged-password
+=== RUN   TestPrepareVerified/prepare-offline
+=== RUN   TestPrepareVerified/wrong-candidate
+=== RUN   TestPrepareVerified/invalid-login
+=== RUN   TestPrepareVerified/rejected-before-publication
+=== RUN   TestPrepareVerified/activation-failure
+=== RUN   TestPrepareVerified/success
+--- PASS: TestPrepareVerified (0.00s)
+    --- PASS: TestPrepareVerified/old-offline (0.00s)
+    --- PASS: TestPrepareVerified/missing-password (0.00s)
+    --- PASS: TestPrepareVerified/unchanged-password (0.00s)
+    --- PASS: TestPrepareVerified/prepare-offline (0.00s)
+    --- PASS: TestPrepareVerified/wrong-candidate (0.00s)
+    --- PASS: TestPrepareVerified/invalid-login (0.00s)
+    --- PASS: TestPrepareVerified/rejected-before-publication (0.00s)
+    --- PASS: TestPrepareVerified/activation-failure (0.00s)
+    --- PASS: TestPrepareVerified/success (0.00s)
+PASS
